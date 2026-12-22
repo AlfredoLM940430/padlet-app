@@ -1,5 +1,8 @@
 import { useState, useMemo } from 'react';
 import { Icon } from '../../components/ui/Icon';
+import SubirReporteFocoop from './components/captacion/SubirReporteFocoop';
+import { SubirRAD } from './components/cartera-credito/SubirRAD';
+import { SubirParteSocial } from './components/socios/SubirParteSocial';
 
 const INITIAL_DATA = [
   {
@@ -215,7 +218,7 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
         color: 'text-indigo-700 bg-indigo-100',
       },
       {
-        title: 'COBRANZA',
+        title: 'VENCIDO',
         value: fmtCurrency(totalPorCumplir90),
         sub: `${cumplidas} de ${sucursales.length} sucursales ya cumplieron 100%`,
         icon: 'error',
@@ -288,6 +291,34 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
     { key: 'negativa', label: 'Contracción' },
   ];
 
+  // Dentro de MetasDetalle:
+  const handleReporteGuardado = ({ fechaReporte, registros }) => {
+    // Aquí puedes actualizar tu estado `sucursales` cruzando por código ("01", "02", etc.)
+    setSucursales((prev) =>
+      prev.map((suc) => {
+        const match = registros.find((r) => r.codigo === suc.codigo); // ajusta 'suc.codigo' al campo de tu objeto
+        if (!match) return suc;
+
+        // Ejemplo: actualizar saldoActual y recalcular crecimiento
+        const nuevoSaldoActual = match.intGeneradoMes;
+        const nuevoCrec = nuevoSaldoActual - suc.saldoAnterior;
+        return {
+          ...suc,
+          saldoActual: nuevoSaldoActual,
+          crec: nuevoCrec,
+          porCumplir: nuevoCrec - suc.metaMensual,
+        };
+      })
+    );
+  };
+
+  const componentesPorRubro = {
+  "CARTERA DE CRÉDITO": <SubirRAD onReporteGuardado={handleReporteGuardado} />,
+  "CAPTACIÓN": <SubirReporteFocoop onReporteGuardado={handleReporteGuardado} />,
+  "SOCIOS": <SubirParteSocial onReporteGuardado={handleReporteGuardado} />,
+  "VENCIDO": <SubirRAD onReporteGuardado={handleReporteGuardado} />,
+};
+
   return (
     <div className="min-h-screen bg-neutral-50 text-slate-800 antialiased font-sans">
       <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-5">
@@ -317,6 +348,9 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
               <Icon name="info" className="text-[18px] text-secondary" />
               <span>Criterios del Bono</span>
             </button>
+
+            {componentesPorRubro[selectedRubro] || null}
+            
           </div>
         </div>
 
@@ -692,5 +726,4 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
         })()}
       </aside>
     </div>
-  );
-}
+)}
