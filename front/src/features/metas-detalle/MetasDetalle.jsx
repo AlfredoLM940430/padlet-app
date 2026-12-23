@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { captacionApi } from './components/captacion/api/captacionApi';
 import { sociosApi } from './components/socios/api/sociosApi';
 import { recapApi } from './api/recapApi';
+import { ModalRecopilatorio } from './components/ModalRecopilatorio';
 
 const INITIAL_DATA = [
   {
@@ -190,6 +191,7 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
   const [newNoteText, setNewNoteText] = useState('');
   const [showCriterios, setShowCriterios] = useState(false);
   const [selectedRubro, setSelectedRubro] = useState('CARTERA DE CRÉDITO');
+  const [showRecopilatorio, setShowRecopilatorio] = useState(false);
 
 
   const {
@@ -251,15 +253,15 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
         title: 'CAPTACIÓN',
         value: fmtCurrency(captacionData?.totalGeneral || 0),
         sub: totalCrec >= 0 ? 'Saldo neto positivo' : 'Contracción neta por sucursales',
-        icon: totalCrec >= 0 ? 'north_east' : 'south_east',
+        icon: totalCrec >= 0 ? 'trending_up' : 'south_east',
         color: totalCrec >= 0 ? 'text-emerald-700 bg-emerald-100' : 'text-rose-700 bg-rose-100',
         valColor: totalCrec >= 0 ? 'text-emerald-600' : 'text-rose-600',
       },
       {
         title: 'SOCIOS',
         value: (sociosData?.partes ?? 0).toLocaleString('en-US'),
-        sub: `Meta consolidada: ${fmtCurrency(totalMeta)}`,
-        icon: 'track_changes',
+        sub: `Anterior: ${Math.max(0, (sociosData?.partes ?? 0) - 662).toLocaleString('en-US')}`,
+        icon: 'group',
         color: 'text-indigo-700 bg-indigo-100',
       },
       {
@@ -373,10 +375,7 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
             <div className="flex items-center gap-space-xs">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container/30 text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wider">
                 <Icon name="verified" className="text-[14px]" />
-                Auditoría de Cierre Comercial
-              </span>
-              <span className="font-body-sm text-body-sm text-on-surface-variant/80">
-                • Ciclo Diciembre 2026
+                Ciclo Diciembre 2026
               </span>
             </div>
             <h1 className="font-headline-lg text-headline-lg text-primary tracking-tight">
@@ -399,37 +398,57 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
           </div>
         </div>
 
-        {/* Criterios del bono */}
-        {showCriterios && (
-          <div className="rounded-xl bg-surface-container-lowest border border-slate-200/80 p-space-md shadow-sm">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
-              <div className="flex items-start gap-space-sm">
-                <div className="w-10 h-10 rounded-lg bg-secondary-container/40 flex items-center justify-center text-on-secondary-container shrink-0 mt-0.5">
-                  <Icon name="policy" className="text-[22px]" />
-                </div>
-                <div>
-                  <span className="font-label-md text-label-md text-primary font-semibold block">
-                    Criterios de bono
-                  </span>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                    Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem
-                    Ipsum has been the industry&apos;s standard dummy text ever since 1966.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-space-md shrink-0 pl-12 md:pl-0">
-                {LEGEND_RULES.map((l) => (
-                  <div key={l.label} className="flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${l.dot}`} />
-                    <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      {l.label}
-                    </span>
+        <>
+            {/* Criterios del bono */}
+            {showCriterios && (
+              <div className="rounded-xl bg-surface-container-lowest border border-slate-200/80 p-space-md shadow-sm">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+                  <div className="flex items-start gap-space-sm">
+                    <div className="w-10 h-10 rounded-lg bg-secondary-container/40 flex items-center justify-center text-on-secondary-container shrink-0 mt-0.5">
+                      <Icon name="policy" className="text-[22px]" />
+                    </div>
+                    <div>
+                      <span className="font-label-md text-label-md text-primary font-semibold block">
+                        Criterios de bono
+                      </span>
+                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                        Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem
+                        Ipsum has been the industry&apos;s standard dummy text ever since 1966.
+                      </p>
+                    </div>
                   </div>
-                ))}
+
+                  {/* Leyendas + Separador + Botón Recopilatorio */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-space-md shrink-0 pl-12 md:pl-0">
+                    <div className="flex items-center gap-space-md">
+                      {LEGEND_RULES.map((l) => (
+                        <div key={l.label} className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full ${l.dot}`} />
+                          <span className="font-body-sm text-body-sm text-on-surface-variant">
+                            {l.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="hidden sm:block w-px h-6 bg-slate-200/80" />
+
+                    <button
+                      type="button"
+                      onClick={() => setShowRecopilatorio(true)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary-container/40 hover:bg-secondary-container/70 text-on-secondary-container font-label-md text-label-md font-medium transition-colors cursor-pointer"
+                    >
+                      <Icon name="summarize" className="text-[18px]" />
+                      <span>Recopilatorio</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            )}
+
+            {/* Modal de Recopilatorio */}
+            {showRecopilatorio && (<ModalRecopilatorio setShowRecopilatorio={setShowRecopilatorio}/>)}
+          </>  
 
         {/* 1. KPIs Globales (Fijos - Vista Dirección) */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -695,59 +714,53 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
               </div>
 
               <div className="p-5 overflow-y-auto flex-1 space-y-6">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                  <div>
+                    <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                      Detalle de bonos
+                    </span>
+                    <h2 className="text-lg font-bold text-slate-900">
+                      Sucursal Matriz
+                    </h2>
+                  </div>
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    4/4 Metas
+                  </span>
+                {/* </div> */}
+                {/* <div className="grid grid-cols-2 gap-3">
                   <div className="p-3.5 rounded-lg bg-neutral-50 border border-slate-200">
-                    <span className="text-xs text-slate-500">Avance vs Meta</span>
-                    <p className="text-xl font-bold text-slate-900 mt-0.5">{pct}%</p>
+                    <span className="text-xs text-slate-500">Bonos Alcanzados</span>
+                    <p className="text-xl font-bold text-slate-900 mt-0.5">25%</p>
                   </div>
                   <div className="p-3.5 rounded-lg bg-neutral-50 border border-slate-200">
-                    <span className="text-xs text-slate-500">Ritmo Diario Requerido</span>
-                    <p
+                    <span className="text-xs text-slate-500">Avance de Bonos</span>
+                    <p className={`text-base font-bold text-emerald-600`}>(4/4) Meta Cumplida</p> */}
+                    {/* <p
                       className={`text-base font-bold ${
                         ritmoDiario > 0 ? 'text-amber-600' : 'text-emerald-600'
                       } mt-1`}
                     >
-                      {ritmoDiario > 0 ? `${fmtCurrency(ritmoDiario)}/día` : 'Meta cubierta'}
-                    </p>
-                  </div>
+                      (4/4) {ritmoDiario > 0 ? `${fmtCurrency(ritmoDiario)}/día` : 'Meta cubierta'}
+                    </p> */}
+                  {/* </div> */}
                 </div>
 
                 <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm">
                   <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Saldo 30/11/2026</span>
-                    <span className="font-medium">{fmtCurrency(activeSucursal.saldoAnterior)}</span>
+                    <span className="text-slate-500">Cartera de crédito</span>
+                    <span className="font-medium">10%</span>
                   </div>
                   <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Saldo 14/12/2026</span>
-                    <span className="font-medium">{fmtCurrency(activeSucursal.saldoActual)}</span>
+                    <span className="text-slate-500">Captación</span>
+                    <span className="font-medium">5%</span>
                   </div>
                   <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Crecimiento (CREC)</span>
-                    <span
-                      className={`font-bold ${
-                        activeSucursal.crec >= 0 ? 'text-emerald-600' : 'text-rose-600'
-                      }`}
-                    >
-                      {fmtCurrency(activeSucursal.crec)}
-                    </span>
+                    <span className="text-slate-500">Socios</span>
+                    <span className="font-medium">5%</span>
                   </div>
                   <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Meta Mensual (100%)</span>
-                    <span className="font-medium">{fmtCurrency(activeSucursal.metaMensual)}</span>
-                  </div>
-                  <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Umbral Mínimo (90%)</span>
-                    <span className="font-medium">{fmtCurrency(activeSucursal.meta90)}</span>
-                  </div>
-                  <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Diferencia Por Cumplir</span>
-                    <span
-                      className={`font-bold ${
-                        activeSucursal.porCumplir >= 0 ? 'text-emerald-600' : 'text-rose-600'
-                      }`}
-                    >
-                      {fmtCurrency(activeSucursal.porCumplir)}
-                    </span>
+                    <span className="text-slate-500">Venecidos</span>
+                    <span className="font-medium">5%</span>
                   </div>
                 </div>
 

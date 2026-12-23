@@ -49,7 +49,8 @@ const CreateCredito = async (req, res = express.response) => {
 
   try {
     const { fechaReporte, registros, origen } = req.body || {};
-
+    console.log(fechaReporte);
+    
     const fechaDate = parseFechaDDMMYYYY(fechaReporte);
     if (!fechaDate) {
       return res.status(400).json({

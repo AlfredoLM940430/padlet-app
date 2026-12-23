@@ -107,8 +107,20 @@ export const parseRADFile = (contenido) => {
   }
 
   // Supuesto: la primera fecha dd/mm/aaaa del encabezado es la de corte
-  const encabezado = lineas.slice(0, fila).join(" ");
-  const fechaReporte = encabezado.match(/\b\d{2}\/\d{2}\/\d{4}\b/)?.[0] ?? null;
+//   const encabezado = lineas.slice(0, fila).join(" ");
+//   console.log(encabezado);
+  
+//   const fechaReporte = encabezado.match(/\b\d{2}\/\d{2}\/\d{4}\b/)?.[0] ?? null;
+    const encabezado = lineas.slice(0, fila).join(" ");
+    console.log(encabezado);
+
+    const match = encabezado.match(
+    /(?:^|[^\d])(\d{2})\/(\d{2})\/(\d{2}|\d{4})(?:[^\d]|$)/
+    );
+
+    const fechaReporte = match
+    ? `${match[1]}/${match[2]}/${match[3].length === 2 ? `20${match[3]}` : match[3]}`
+    : null
 
   return {
     fechaReporte,

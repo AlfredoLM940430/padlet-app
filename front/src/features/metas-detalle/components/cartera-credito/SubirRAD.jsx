@@ -55,6 +55,8 @@ export const SubirRAD = ({onReporteGuardado}) => {
     try {
       // Conectar endpoint:
       saveCredito(previewData)
+      //console.log(previewData);
+      
       // Actualiza el estado en MetasDetalle al instante
       onReporteGuardado(previewData);
       setPreviewData(null);
