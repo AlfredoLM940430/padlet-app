@@ -12,10 +12,10 @@ const MOCK_RECOPILATORIO = [
     id: 1,
     sucursal: "Sucursal 1",
     bonos: [
-      { tipo: "cartera", porcentaje: 5 },
+      { tipo: "cartera", porcentaje: 10 },
       { tipo: "captacion", porcentaje: 5 },
       { tipo: "socios", porcentaje: 5 },
-      { tipo: "vencidos", porcentaje: 10 },
+      { tipo: "vencidos", porcentaje: 5 },
     ],
   },
   {
@@ -31,14 +31,14 @@ const MOCK_RECOPILATORIO = [
     sucursal: "Sucursal 3",
     bonos: [
       { tipo: "cartera", porcentaje: 5 },
-      { tipo: "captacion", porcentaje: 5 },
+      { tipo: "captacion", porcentaje: 10 },
       { tipo: "socios", porcentaje: 5 },
     ],
   },
   {
     id: 4,
     sucursal: "Sucursal 4",
-    bonos: [{ tipo: "vencidos", porcentaje: 10 }],
+    bonos: [{ tipo: "vencidos", porcentaje: 5 }],
   },
   {
     id: 5,
