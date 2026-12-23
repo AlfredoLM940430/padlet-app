@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { parseParteSocialFile } from "./parseParteSocialFile";
 import { Icon } from "../../../../components/ui/Icon";
+import { sociosApi } from "./api/sociosApi";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 // Importa Icon igual que en tus otros componentes
 
 const numero = (n) => n.toLocaleString("es-MX", { maximumFractionDigits: 2 });
@@ -30,13 +32,28 @@ export const SubirParteSocial = ({ onReporteGuardado }) => {
     reader.readAsText(file, "ISO-8859-1");
   };
 
+  const qc = useQueryClient();
+  const { mutate: saveSocios } = useMutation({
+      mutationFn: sociosApi.updateSocios,
+      onSuccess: (data) => {
+          console.log(data);
+          qc.invalidateQueries({ queryKey: ["socios"] });
+      },
+      onError: (error) => {
+          console.error('Error al guardar el aviso:', error);
+      },
+  });
+
+  console.log(previewData);
+
   const handleConfirmarGuardar = async () => {
     if (!previewData) return;
     setSaving(true);
     setError(null);
     try {
       // Conectar endpoint:
-      await onReporteGuardado(previewData);
+      saveSocios(previewData)
+      //await onReporteGuardado(previewData);
       setPreviewData(null);
     } catch (err) {
       setError(err.message || "Ocurrió un error al guardar los datos.");

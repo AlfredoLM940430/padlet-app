@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { parseFocoopFile } from "./parseFocoop";
 import { Icon } from "../../../../components/ui/Icon";
-// Asegúrate de importar tu componente Icon si está en otro archivo, ej:
-// import Icon from "./Icon";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { captacionApi } from "./api/captacionApi";
 
 export default function SubirReporteFocoop({ onReporteGuardado }) {
   const fileInputRef = useRef(null);
@@ -28,27 +28,32 @@ export default function SubirReporteFocoop({ onReporteGuardado }) {
       }
     };
 
-    // ISO-8859-1 conserva acentos y eñes de reportes exportados en Windows/FOCOOP
     reader.readAsText(file, "ISO-8859-1");
   };
+
+  const qc = useQueryClient();
+  const { mutate: saveCaptacion } = useMutation({
+      mutationFn: captacionApi.updateCaptacion,
+      onSuccess: (data) => {
+          console.log(data);
+          qc.invalidateQueries({ queryKey: ["captacion"] });
+      },
+      onError: (error) => {
+          console.error('Error al guardar el aviso:', error);
+      },
+  });
+
+  console.log(previewData);
 
   const handleConfirmarGuardar = async () => {
     if (!previewData) return;
     setSaving(true);
     setError(null);
 
-    try {
-      // Conecta aquí tu endpoint real para persistir en tu BD:
-      /*
-      const response = await fetch("/api/metas/captacion", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(previewData),
-      });
-      if (!response.ok) throw new Error("Error al guardar en el servidor");
-      */
+    
 
-      // Actualiza el estado en MetasDetalle al instante
+    try {
+      saveCaptacion(previewData)
       onReporteGuardado(previewData);
       setPreviewData(null);
     } catch (err) {
@@ -80,7 +85,6 @@ export default function SubirReporteFocoop({ onReporteGuardado }) {
         <span>Subir Captacion_FOCOOP</span>
       </button>
 
-      {/* Notificación rápida si el archivo es inválido */}
       {error && (
         <div className="fixed bottom-4 right-4 z-50 bg-rose-600 text-white text-xs font-medium px-4 py-3 rounded-lg shadow-lg flex items-center gap-2">
           <Icon name="error" className="text-[18px]" />
@@ -95,7 +99,6 @@ export default function SubirReporteFocoop({ onReporteGuardado }) {
         </div>
       )}
 
-      {/* Modal de vista previa y confirmación */}
       {previewData && (
         <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full border border-slate-200 shadow-xl overflow-hidden">

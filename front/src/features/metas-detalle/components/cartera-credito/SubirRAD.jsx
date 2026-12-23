@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import { Icon } from "../../../../components/ui/Icon";
 import { parseRADFile } from "./parseRADFile";
+// import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { creditoApi } from "./api/creditoApi";
 
 export const SubirRAD = ({onReporteGuardado}) => {
   const fileInputRef = useRef(null);
@@ -30,6 +33,20 @@ export const SubirRAD = ({onReporteGuardado}) => {
     reader.readAsText(file, "ISO-8859-1");
   };
 
+  const qc = useQueryClient();
+  const { mutate: saveCredito } = useMutation({
+      mutationFn: creditoApi.updateCredito,
+      onSuccess: (data) => {
+          console.log(data);
+          qc.invalidateQueries({ queryKey: ["credito"] });
+          //Swal.fire('Creado!', 'El aviso ha sido creado correctamente.', 'success');
+      },
+      onError: (error) => {
+          console.error('Error al guardar el aviso:', error);
+      },
+  });
+
+
   const handleConfirmarGuardar = async () => {
     if (!previewData) return;
     setSaving(true);
@@ -37,7 +54,7 @@ export const SubirRAD = ({onReporteGuardado}) => {
 
     try {
       // Conectar endpoint:
-
+      saveCredito(previewData)
       // Actualiza el estado en MetasDetalle al instante
       onReporteGuardado(previewData);
       setPreviewData(null);
@@ -50,6 +67,10 @@ export const SubirRAD = ({onReporteGuardado}) => {
 
   const totalGeneral =
     previewData?.registros.reduce((acc, r) => acc + r.total, 0) || 0;
+
+    // console.log(previewData);
+    // console.log(totalGeneral);
+    
 
   return (
     <>

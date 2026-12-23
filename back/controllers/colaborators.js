@@ -1,6 +1,6 @@
 const express = require('express');
-const router  = express.Router();
-const { default: axios } = require('axios');
+// const router  = express.Router();
+// const { default: axios } = require('axios');
 const bcrypt = require('bcryptjs');
 const Colaborador = require('../models/Colaborador');
 const { generarToken } = require('../helpers/jwt');

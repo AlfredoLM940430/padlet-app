@@ -3,12 +3,17 @@ import { Icon } from '../../components/ui/Icon';
 import SubirReporteFocoop from './components/captacion/SubirReporteFocoop';
 import { SubirRAD } from './components/cartera-credito/SubirRAD';
 import { SubirParteSocial } from './components/socios/SubirParteSocial';
+import { creditoApi } from './components/cartera-credito/api/creditoApi';
+import { useQuery } from '@tanstack/react-query';
+import { captacionApi } from './components/captacion/api/captacionApi';
+import { sociosApi } from './components/socios/api/sociosApi';
+import { recapApi } from './api/recapApi';
 
 const INITIAL_DATA = [
   {
     id: 1,
     grupo: 'grupo1',
-    nombre: 'Sucursal 01 · Matriz',
+    nombre: 'Sucursal Matriz',
     saldoAnterior: 124032739.01,
     saldoActual: 126583517.2,
     crec: 2550778.19,
@@ -26,7 +31,7 @@ const INITIAL_DATA = [
   {
     id: 2,
     grupo: 'grupo1',
-    nombre: 'Sucursal 02 · Norte',
+    nombre: 'Sucursal Tlaltenango',
     saldoAnterior: 115686748.41,
     saldoActual: 116793173.22,
     crec: 1106424.81,
@@ -44,7 +49,7 @@ const INITIAL_DATA = [
   {
     id: 3,
     grupo: 'grupo1',
-    nombre: 'Sucursal 03 · Centro',
+    nombre: 'Sucursal Huejucar',
     saldoAnterior: 281992750.68,
     saldoActual: 282862166.99,
     crec: 869416.31,
@@ -62,7 +67,7 @@ const INITIAL_DATA = [
   {
     id: 4,
     grupo: 'grupo2',
-    nombre: 'Sucursal 04 · Sur',
+    nombre: 'Sucursal Huejuquilla',
     saldoAnterior: 112182178.65,
     saldoActual: 112707658.59,
     crec: 525479.94,
@@ -74,7 +79,7 @@ const INITIAL_DATA = [
   {
     id: 5,
     grupo: 'grupo2',
-    nombre: 'Sucursal 05 · Poniente',
+    nombre: 'Sucursal Teul',
     saldoAnterior: 90198993.4,
     saldoActual: 90627936.65,
     crec: 428943.25,
@@ -92,7 +97,7 @@ const INITIAL_DATA = [
   {
     id: 6,
     grupo: 'grupo2',
-    nombre: 'Sucursal 06 · Oriente',
+    nombre: 'Sucursal Tesistan',
     saldoAnterior: 484208256.24,
     saldoActual: 483112447.11,
     crec: -1095809.13,
@@ -110,7 +115,7 @@ const INITIAL_DATA = [
   {
     id: 7,
     grupo: 'grupo2',
-    nombre: 'Sucursal 07 · Regional',
+    nombre: 'Sucursal Pabellon de Arteaga',
     saldoAnterior: 118218162.61,
     saldoActual: 116172894.9,
     crec: -2045267.71,
@@ -174,9 +179,11 @@ const getStatus = (s) => {
   };
 };
 
+
+//$1,326,519,829.00
 export default function MetasDetalle({ data = INITIAL_DATA }) {
   const [sucursales, setSucursales] = useState(data);
-  const [selectedGrupo, setSelectedGrupo] = useState('all'); // 'all' | 'grupo1' | 'grupo2'
+  const [selectedGrupo, setSelectedGrupo] = useState('all');
   const [currentFilter, setCurrentFilter] = useState('all');
   const [currentSearch, setCurrentSearch] = useState('');
   const [activeSucursalId, setActiveSucursalId] = useState(null);
@@ -184,7 +191,45 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
   const [showCriterios, setShowCriterios] = useState(false);
   const [selectedRubro, setSelectedRubro] = useState('CARTERA DE CRÉDITO');
 
-  // 1. Cálculo de KPIs Globales (Siempre usa TODAS las sucursales, no se mueve al cambiar de grupo)
+
+  const {
+      data: creditoData,
+      isLoading,
+      isError,
+  } = useQuery({
+      queryKey: ["credito"],
+      queryFn: () => creditoApi.getCredito(),
+  });
+
+  const {
+      data: captacionData,
+      isLoading: loadingCaptacion,
+      isError: errorCaptacion,
+  } = useQuery({
+      queryKey: ["captacion"],
+      queryFn: () => captacionApi.getCaptacion(),
+  });
+
+  const {
+      data: sociosData,
+      isLoading: loadingSocios,
+      isError: errorSocios,
+  } = useQuery({
+      queryKey: ["socios"],
+      queryFn: () => sociosApi.getSocios(),
+  });
+
+  const {
+      data: recapData,
+      isLoading: loadingRecap,
+      isError: errorRecap,
+  } = useQuery({
+      queryKey: ["recap"],
+      queryFn: () => recapApi.getRecap(),
+  });
+
+  console.log(recapData?.sucursales);
+  
   const kpis = useMemo(() => {
     const totalAnterior = sucursales.reduce((acc, s) => acc + s.saldoAnterior, 0);
     const totalActual = sucursales.reduce((acc, s) => acc + s.saldoActual, 0);
@@ -197,14 +242,14 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
     return [
       {
         title: 'CARTERA DE CRÉDITO',
-        value: fmtCurrency(totalActual),
+        value: fmtCurrency(creditoData?.total || 0),
         sub: `Anterior: ${fmtCurrency(totalAnterior)}`,
         icon: 'account_balance',
         color: 'text-slate-700 bg-slate-100',
       },
       {
         title: 'CAPTACIÓN',
-        value: fmtCurrency(totalCrec),
+        value: fmtCurrency(captacionData?.totalGeneral || 0),
         sub: totalCrec >= 0 ? 'Saldo neto positivo' : 'Contracción neta por sucursales',
         icon: totalCrec >= 0 ? 'north_east' : 'south_east',
         color: totalCrec >= 0 ? 'text-emerald-700 bg-emerald-100' : 'text-rose-700 bg-rose-100',
@@ -212,21 +257,21 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
       },
       {
         title: 'SOCIOS',
-        value: `${pctGlobal}%`,
+        value: (sociosData?.partes ?? 0).toLocaleString('en-US'),
         sub: `Meta consolidada: ${fmtCurrency(totalMeta)}`,
         icon: 'track_changes',
         color: 'text-indigo-700 bg-indigo-100',
       },
       {
         title: 'VENCIDO',
-        value: fmtCurrency(totalPorCumplir90),
-        sub: `${cumplidas} de ${sucursales.length} sucursales ya cumplieron 100%`,
+        value: fmtCurrency(creditoData?.vencido || 0),
+        sub: `Anterior: ${fmtCurrency(creditoData?.vencido - 10000000 || 0)}`,
         icon: 'error',
         color: 'text-amber-700 bg-amber-100',
         valColor: totalPorCumplir90 >= 0 ? 'text-emerald-600' : 'text-rose-600',
       },
     ];
-  }, [sucursales]);
+  }, [sucursales, creditoData, captacionData, sociosData]);
 
   // 2. Filtrado de Tabla (Grupo + Estado + Búsqueda)
   const filteredSucursales = useMemo(() => {
@@ -506,8 +551,11 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
                   <th className="py-3 px-4 text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {filteredSucursales.map((s) => {
+              {(() => {
+                const grupo1 = filteredSucursales.filter((s) => s.grupo === 'grupo1');
+                const grupo2 = filteredSucursales.filter((s) => s.grupo !== 'grupo1');
+
+                const renderRow = (s) => {
                   const pct = (s.crec / s.metaMensual) * 100;
                   const barPct = Math.max(0, Math.min(pct, 100));
                   const st = getStatus(s);
@@ -521,12 +569,12 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
                       <td className="py-3.5 px-4 font-semibold text-slate-900">
                         <div className="flex items-center gap-2">
                           <span>{s.nombre}</span>
-                          {s.notas.length > 0 && (
+                          {/* {s.notas.length > 0 && (
                             <span
                               className="w-2 h-2 rounded-full bg-primary"
                               title="Tiene notas de seguimiento"
                             />
-                          )}
+                          )} */}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-xs text-slate-500">
@@ -577,8 +625,33 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
                       </td>
                     </tr>
                   );
-                })}
-              </tbody>
+                };
+
+                return (
+                  <>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {grupo1.map(renderRow)}
+                    </tbody>
+
+                    {grupo1.length > 0 && grupo2.length > 0 && (
+                      <tbody>
+                        <tr className="bg-slate-100/80 border-y-2 border-slate-200">
+                          <td
+                            colSpan={10}
+                            className="py-2 px-4 text-[11px] font-bold uppercase tracking-wider text-slate-600"
+                          >
+                            Grupo 2
+                          </td>
+                        </tr>
+                      </tbody>
+                    )}
+
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {grupo2.map(renderRow)}
+                    </tbody>
+                  </>
+                );
+              })()}
             </table>
           </div>
         </section>
@@ -679,46 +752,6 @@ export default function MetasDetalle({ data = INITIAL_DATA }) {
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-                    Bitácora de Acuerdos y Seguimiento
-                  </h4>
-                  <div className="space-y-2.5 mb-4">
-                    {activeSucursal.notas.length > 0 ? (
-                      activeSucursal.notas.map((n, index) => (
-                        <div
-                          key={index}
-                          className="p-3 rounded-lg bg-neutral-50 border border-slate-200 text-xs"
-                        >
-                          <div className="flex justify-between text-primary font-semibold mb-1">
-                            <span>{n.autor}</span>
-                            <span>{n.fecha}</span>
-                          </div>
-                          <p className="text-slate-700 leading-relaxed">{n.texto}</p>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-400 italic">
-                        Sin notas de seguimiento registradas aún.
-                      </p>
-                    )}
-                  </div>
-
-                  <form onSubmit={handleAddNote} className="space-y-2">
-                    <textarea
-                      rows={2}
-                      required
-                      value={newNoteText}
-                      onChange={(e) => setNewNoteText(e.target.value)}
-                      placeholder="Registrar acción, compromiso o motivo de variación..."
-                      className="w-full text-sm border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-slate-400"
-                    />
-                    <button
-                      type="submit"
-                      className="w-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold py-2.5 rounded-lg transition-colors"
-                    >
-                      Guardar Nota de Seguimiento
-                    </button>
-                  </form>
                 </div>
               </div>
             </>
