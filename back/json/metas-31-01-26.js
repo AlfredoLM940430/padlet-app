@@ -261,3 +261,8 @@ module.exports = {
 //* Por cumplir
 
 //TODO:
+//Bono en tabla
+//Tabla:
+//||POR CUMPLIR||ESTADO||BONO||
+//Socios anterior ? back
+//Revisar vencido (NEGATIVO)
