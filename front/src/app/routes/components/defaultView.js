@@ -3,7 +3,7 @@ export const permissions = {
     1: ['avisos', 'metas', 'notas', 'agregarAdmin', 'metas-detalle'],       // rrhh
     10: ['avisos', 'metas', 'notas', 'agregarAdmin', 'metas-detalle'],      // jefaturas
     11: ['avisos', 'metas', 'notas', 'agregarAdmin', 'metas-detalle'],      // colaboradores
-    100: ['avisos', 'metas', 'notas', 'agregarAdmin', 'metas-detalle'],     // admin
+    100: ['avisos', 'metas', 'notas', 'agregarAdmin', 'metas-detalle', 'configuracion'],     // admin
 };
 
 export const isAutorized = (level, view) => {

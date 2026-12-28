@@ -12,6 +12,7 @@ const AvisosOficiales = lazy(() => import('../../features/avisos/AvisosOficiales
 const MetasObjetivos = lazy(() => import('../../features/metas/MetasObjetivos')); 
 const NotasInteres = lazy(() => import('../../features/notas/NotasInteres')); 
 const MetasDetalle = lazy(() => import('../../features/metas-detalle/MetasDetalle')); 
+const Configuracion = lazy(() => import('../../features/configuracion/Configuracion')); 
 
 function RedirectInicio() {
     const { user } = useAuth();
@@ -45,6 +46,9 @@ export const AppRoutes = () => {
 
                     <Route element={<RouteGuard vista="metas-detalle" />}>
                         <Route path="metas-detalle" element={<MetasDetalle />} />
+                    </Route>
+                    <Route element={<RouteGuard vista="configuracion" />}>
+                        <Route path="configuracion" element={<Configuracion />} />
                     </Route>
 
                     {/* 

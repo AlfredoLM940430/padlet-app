@@ -6,6 +6,7 @@ const tabs = [
     { to: '/avisos', label: 'Avisos Oficiales' },
     { to: '/metas-detalle', label: 'Metas & Objetivos' },
     { to: '/notas', label: 'Notas de interés' },
+    { to: '/configuracion', label: 'Configuración' },
 ];
 
 const tabClass = ({ isActive }) =>
@@ -24,10 +25,13 @@ export default function Header() {
                 <div className="flex items-center justify-between gap-space-md">
                     <div className="flex items-center gap-space-lg flex-1">
                         <div className="flex items-center gap-space-sm">
-                            <div className="w-8 h-8 rounded-lg bg-primary text-secondary-container flex items-center justify-center">
-                                <Icon name="account_balance" fill className="text-[18px]" />
+                            <div className="w-50 h-15 flex items-center justify-center p-2">
+                                <img
+                                    src="/logo-caja-pio.png"
+                                    alt="Logo Tablón Digital Pío"
+                                    className="w-full h-full object-contain"
+                                />
                             </div>
-                            <span className="font-headline-sm text-headline-sm text-primary tracking-tight">Tablón Pío XII</span>
                         </div>
                     </div>
                     <div className="flex items-center gap-space-sm">

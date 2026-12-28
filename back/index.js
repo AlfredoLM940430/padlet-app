@@ -48,6 +48,7 @@ app.use('/api', require('./routes/colab'));
 app.use('/api', require('./routes/admin'));
 app.use('/api', require('./routes/notices'));
 app.use('/api', require('./routes/meta-credito'));
+app.use('/api', require('./routes/annual-goal'));
 
 // Manejo de errores (devuelve JSON limpio si CORS falla)
 app.use((err, _req, res, _next) => {
