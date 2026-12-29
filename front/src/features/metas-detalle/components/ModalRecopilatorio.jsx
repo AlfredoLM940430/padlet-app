@@ -47,7 +47,13 @@ const MOCK_RECOPILATORIO = [
   },
 ];
 
-export const ModalRecopilatorio = ({setShowRecopilatorio}) => {
+export const ModalRecopilatorio = ({setShowRecopilatorio, sucursales}) => {
+  
+  sucursales.forEach(e => {
+    //console.log(e.nombre, e.bonos.desglose);
+    console.log(e.bonos.desglose);
+  });
+  
     return (
               <div
                 className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
@@ -79,8 +85,8 @@ export const ModalRecopilatorio = ({setShowRecopilatorio}) => {
 
                   {/* Contenido del modal */}
                     <div className="p-space-md max-h-[70vh] overflow-y-auto space-y-2.5">
-                    {MOCK_RECOPILATORIO.map((item) => {
-                        const total = item.bonos.reduce((acc, b) => acc + b.porcentaje, 0);
+                    {sucursales.map((item) => {
+                        //const total = item.bonos.reduce((acc, b) => acc + b.porcentaje, 0);
 
                         return (
                         <div
@@ -90,11 +96,11 @@ export const ModalRecopilatorio = ({setShowRecopilatorio}) => {
                             {/* Nombre de sucursal y desglose con etiqueta */}
                             <div className="min-w-0">
                             <span className="font-label-md text-label-md text-primary font-semibold block">
-                                {item.sucursal}
+                                {item.nombre}
                             </span>
 
                             <div className="flex items-center flex-wrap gap-1.5 mt-2">
-                                {item.bonos.length > 0 ? (
+                                {/* {item.bonos.length > 0 ? (
                                 item.bonos.map((bono, idx) => {
                                     const cfg = BONO_CONFIG[bono.tipo];
                                     return (
@@ -102,7 +108,7 @@ export const ModalRecopilatorio = ({setShowRecopilatorio}) => {
                                         <span
                                         className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border font-body-sm text-xs font-medium ${cfg.badge}`}
                                         >
-                                        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                                        <span className={`w-1.5 h-1.5 rounded-full bg-emerald-500`} />
                                         <span>{cfg.label}</span>
                                         <span className="font-bold">{bono.porcentaje}%</span>
                                         </span>
@@ -116,7 +122,7 @@ export const ModalRecopilatorio = ({setShowRecopilatorio}) => {
                                 <span className="font-body-sm text-xs text-on-surface-variant italic">
                                     Sin bonos asignados
                                 </span>
-                                )}
+                                )} */}
                             </div>
                             </div>
 
@@ -127,10 +133,10 @@ export const ModalRecopilatorio = ({setShowRecopilatorio}) => {
                             </span>
                             <span
                                 className={`font-label-md text-lg font-bold ${
-                                total > 0 ? "text-primary" : "text-on-surface-variant/60"
+                                item.bonos.totalPorcentaje > 0 ? "text-primary" : "text-on-surface-variant/60"
                                 }`}
                             >
-                                {total}%
+                                {item.bonos.totalPorcentaje}%
                             </span>
                             </div>
                         </div>

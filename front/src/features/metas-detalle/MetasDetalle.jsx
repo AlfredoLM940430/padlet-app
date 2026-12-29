@@ -10,12 +10,6 @@ import { sociosApi } from './components/socios/api/sociosApi';
 import { recapApi } from './api/recapApi';
 import { ModalRecopilatorio } from './components/ModalRecopilatorio';
 
-const LEGEND_RULES = [
-    { label: 'Meta ≥ 100%', dot: 'bg-emerald-500' },
-    { label: 'Umbral ≥ 90%', dot: 'bg-amber-500' },
-    { label: 'Contracción', dot: 'bg-rose-500' },
-    ];
-
     const fmtCurrency = (val) => {
     if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
     const num = Number(val);
@@ -74,11 +68,20 @@ const LEGEND_RULES = [
         };
     }
 
+    if (s.porCumplir === null) {
+        return {
+        key: 'sinDatos',
+        label: 'Sin datos',
+        badge: 'bg-slate-50 text-slate-500 border-slate-200',
+        bar: 'bg-slate-300',
+        };
+    }
+
     if (invertida) {
         if (s.crec <= 0) {
         return {
             key: 'cumplida',
-            label: 'Contención / Baja',
+            label: 'Contención',
             badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
             bar: 'bg-emerald-500',
         };
@@ -156,6 +159,8 @@ const LEGEND_RULES = [
         queryFn: () => sociosApi.getSocios(),
     });
 
+    //console.log(sociosData);
+
     const {
         data: recapData,
         isLoading: loadingRecap,
@@ -166,7 +171,7 @@ const LEGEND_RULES = [
         queryFn: () => recapApi.getRecap(),
     });
 
-    console.log(recapData);
+    //console.log(recapData);
     
 
     const configRubro = RUBRO_CONFIG[selectedRubro] || RUBRO_CONFIG['CARTERA DE CRÉDITO'];
@@ -186,14 +191,7 @@ const LEGEND_RULES = [
         const metaMensual = s.metas?.[metaKey] ?? 0;
         const meta90 = s.metas90?.[metaKey] ?? 0;
 
-        // Listo para recibir "porCumplir" desde el back; si no llega aún, se calcula como respaldo
-        const porCumplir =
-            s.porCumplir?.[metaKey] ??
-            (typeof s.porCumplir === 'number'
-            ? s.porCumplir
-            : crec !== null
-            ? crec - meta90
-            : null);
+        const porCumplir = s.porCumplir?.[metaKey] ?? null;
 
         return {
             id: s.sucursal,
@@ -209,6 +207,7 @@ const LEGEND_RULES = [
             porcentaje: s.porcentaje?.[actualKey] ?? null,
             promedioDiario: s.promedioDiario?.[actualKey] ?? null,
             notas: s.notas ?? [],
+            bonos: s.bonos ?? null, // <-- Agregas esta línea
         };
         });
     }, [recapData, configRubro]);
@@ -232,17 +231,17 @@ const LEGEND_RULES = [
         {
             title: 'CARTERA DE CRÉDITO',
             value: fmtCurrency(creditoData?.total || 0),
-            sub: `Anterior: ${fmtCurrency(totalAnteriorCredito)}`,
+            //sub: `Anterior: ${fmtCurrency(totalAnteriorCredito)}`,
             icon: 'account_balance',
             color: 'text-slate-700 bg-slate-100',
         },
         {
             title: 'CAPTACIÓN',
             value: fmtCurrency(captacionData?.totalGeneral || 0),
-            sub:
-            totalCrecCaptacion >= 0
-                ? 'Saldo neto positivo'
-                : 'Contracción neta por sucursales',
+            // sub:
+            // totalCrecCaptacion >= 0
+            //     ? 'Saldo neto positivo'
+            //     : 'Contracción neta por sucursales',
             icon: totalCrecCaptacion >= 0 ? 'trending_up' : 'south_east',
             color:
             totalCrecCaptacion >= 0
@@ -253,14 +252,14 @@ const LEGEND_RULES = [
         {
             title: 'SOCIOS',
             value: (sociosData?.partes ?? 0).toLocaleString('en-US'),
-            sub: `Anterior: ${Math.max(0, (sociosData?.partes ?? 0) - 662).toLocaleString('en-US')}`,
+            //sub: `Anterior: ${Math.max(0, (sociosData?.partes ?? 0) - 662).toLocaleString('en-US')}`,
             icon: 'group',
             color: 'text-indigo-700 bg-indigo-100',
         },
         {
             title: 'VENCIDO',
             value: fmtCurrency(creditoData?.vencido || 0),
-            sub: `Anterior: ${fmtCurrency(totalAnteriorVencido)}`,
+            //sub: `Anterior: ${fmtCurrency(totalAnteriorVencido)}`,
             icon: 'error',
             color: 'text-amber-700 bg-amber-100',
             valColor:
@@ -298,8 +297,6 @@ const LEGEND_RULES = [
         if (bNull) return -1;
 
         // 3. Ordenar según el rubro:
-        // - VENCIDO (invertida: true): ascendente (el que más redujo o menos creció va primero)
-        // - CRÉDITO, CAPTACIÓN, SOCIOS: descendente (el que más creció va primero)
         if (configRubro.invertida) {
             return a.crec - b.crec;
         }
@@ -353,6 +350,9 @@ const LEGEND_RULES = [
         VENCIDO: <SubirRAD onReporteGuardado={handleReporteGuardado} />,
     };
 
+    //console.log(filteredSucursales);
+    
+
     return (
         <div className="min-h-screen bg-neutral-50 text-slate-800 antialiased font-sans">
         <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-5">
@@ -397,23 +397,12 @@ const LEGEND_RULES = [
                         Criterios de bono
                     </span>
                     <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                        Lorem Ipsum is simply dummy text of the printing and typesetting industry.
-                        Lorem Ipsum has been the industry&apos;s standard dummy text ever since 1966.
+                        Si una sucursal es líder de crecimiento de su grupo obtiene un 20% de bono y cada meta que cumpla (al 90% o más) le suma un 5% adicional, mientras que una sucursal que no sea líder de crecimiento gana un 10% por su primera meta cumplida al 90% o más y un 5% por cada meta extra cumplida, con un tope máximo de 35% de bono en total (por ejemplo, 20% por liderazgo más tres metas de 5%).
                     </p>
                     </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center gap-space-md shrink-0 pl-12 md:pl-0">
-                    <div className="flex items-center gap-space-md">
-                    {LEGEND_RULES.map((l) => (
-                        <div key={l.label} className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full ${l.dot}`} />
-                        <span className="font-body-sm text-body-sm text-on-surface-variant">
-                            {l.label}
-                        </span>
-                        </div>
-                    ))}
-                    </div>
 
                     <div className="hidden sm:block w-px h-6 bg-slate-200/80" />
 
@@ -432,7 +421,7 @@ const LEGEND_RULES = [
 
             {/* Modal de Recopilatorio */}
             {showRecopilatorio && (
-            <ModalRecopilatorio setShowRecopilatorio={setShowRecopilatorio} />
+            <ModalRecopilatorio setShowRecopilatorio={setShowRecopilatorio} sucursales={filteredSucursales} />
             )}
 
             {/* 1. KPIs Globales (Clickeables para cambiar botón y tabla) */}
@@ -560,10 +549,10 @@ const LEGEND_RULES = [
                         <th className="py-3 px-4 text-right">Actual</th>
                         <th className="py-3 px-4 text-right">CREC</th>
                         <th className="py-3 px-4 text-right">Meta Mensual</th>
-                        <th className="py-3 px-4 text-right">90%</th>
+                        {selectedRubro === 'VENCIDO' ? (<></>) : <th className="py-3 px-4 text-right">90%</th>}
                         <th className="py-3 px-4 text-right">Por Cumplir</th>
-                        <th className="py-3 px-4 w-40">Avance Meta</th>
                         <th className="py-3 px-4 text-center">Estado</th>
+                        <th className="py-3 px-4 w-40">Bono</th>
                     </tr>
                     </thead>
                     {(() => {
@@ -581,6 +570,9 @@ const LEGEND_RULES = [
                         const crecIsPositive = configRubro.invertida
                         ? (s.crec ?? 0) <= 0
                         : (s.crec ?? 0) >= 0;
+
+                        const bonoRubro = s.bonos?.desglose?.[configRubro.metaKey] ?? 0;
+                        const esLiderEnRubro = s.bonos?.liderEn?.[configRubro.metaKey] ?? false;
 
                         return (
                         <tr
@@ -616,9 +608,7 @@ const LEGEND_RULES = [
                             <td className="py-3.5 px-4 text-right tabular-nums text-slate-700">
                             {fmtValue(s.metaMensual)}
                             </td>
-                            <td className="py-3.5 px-4 text-right tabular-nums text-slate-500">
-                            {fmtValue(s.meta90)}
-                            </td>
+                            {selectedRubro === 'VENCIDO' ? (<></>) : <td className="py-3.5 px-4 text-right tabular-nums text-slate-500">{fmtValue(s.meta90)}</td>}
                             <td
                             className={`py-3.5 px-4 text-right tabular-nums font-semibold ${
                                 s.porCumplir === null
@@ -634,19 +624,6 @@ const LEGEND_RULES = [
                             >
                             {s.porCumplir !== null ? fmtValue(s.porCumplir) : '—'}
                             </td>
-                            <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-2">
-                                <div className="flex-1 h-2 bg-neutral-100 rounded-full overflow-hidden">
-                                <div
-                                    className={`h-full ${st.bar}`}
-                                    style={{ width: `${barPct}%` }}
-                                />
-                                </div>
-                                <span className="text-xs font-semibold tabular-nums w-12 text-right">
-                                {s.crec !== null ? `${pct.toFixed(0)}%` : '—'}
-                                </span>
-                            </div>
-                            </td>
                             <td className="py-3.5 px-4 text-center">
                             <span
                                 className={`inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${st.badge}`}
@@ -654,6 +631,23 @@ const LEGEND_RULES = [
                                 {st.label}
                             </span>
                             </td>
+                                <td className="py-3.5 px-4 text-center tabular-nums">
+                                    <div className="inline-flex items-center gap-1.5">
+                                    <span
+                                        className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
+                                        bonoRubro > 0
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                            : 'bg-slate-50 text-slate-400 border-slate-200'
+                                        }`}
+                                    >
+                                        {bonoRubro}%
+                                    </span>
+
+                                    {esLiderEnRubro && (
+                                        <Icon name="crown" className="bg-amber-100" />
+                                    )}
+                                    </div>
+                                </td>
                         </tr>
                         );
                     };
@@ -738,38 +732,38 @@ const LEGEND_RULES = [
                 </div>
 
                 <div className="p-5 overflow-y-auto flex-1 space-y-6">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
                     <div>
-                    <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                        Detalle de bonos
-                    </span>
-                    <h2 className="text-lg font-bold text-slate-900">
-                        {activeSucursal.nombre}
-                    </h2>
+                        <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                        Detalle de bonos {activeSucursal.bonos?.esLider ? '• Líder de Grupo' : ''}
+                        </span>
+                        <h2 className="text-lg font-bold text-slate-900">
+                        {activeSucursal.bonos?.totalPorcentaje ?? 0}% total
+                        </h2>
                     </div>
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    4/4 Metas
+                        {activeSucursal.bonos?.metasCumplidas ?? 0}/4 Metas
                     </span>
-                </div>
+                    </div>
 
-                <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm">
+                    <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm">
                     <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Cartera de crédito</span>
-                    <span className="font-medium">10%</span>
+                        <span className="text-slate-500">Cartera de crédito</span>
+                        <span className="font-medium">{activeSucursal.bonos?.desglose?.credito ?? 0}%</span>
                     </div>
                     <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Captación</span>
-                    <span className="font-medium">5%</span>
+                        <span className="text-slate-500">Captación</span>
+                        <span className="font-medium">{activeSucursal.bonos?.desglose?.captacion ?? 0}%</span>
                     </div>
                     <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Socios</span>
-                    <span className="font-medium">5%</span>
+                        <span className="text-slate-500">Socios</span>
+                        <span className="font-medium">{activeSucursal.bonos?.desglose?.socios ?? 0}%</span>
                     </div>
                     <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Vencidos</span>
-                    <span className="font-medium">5%</span>
+                        <span className="text-slate-500">Vencidos</span>
+                        <span className="font-medium">{activeSucursal.bonos?.desglose?.vencido ?? 0}%</span>
                     </div>
-                </div>
+                    </div>
                 </div>
             </>
             )}

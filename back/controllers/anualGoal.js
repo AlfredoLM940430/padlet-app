@@ -38,7 +38,8 @@ const CreateAnualGoal = async (req, res = express.response) => {
             const numero = Number(valor);
             const vacio = valor === undefined || valor === null || String(valor).trim() === '';
 
-            if (vacio || !Number.isFinite(numero) || numero < 0) {
+            // if (vacio || !Number.isFinite(numero) || numero < 0) {
+            if (vacio || !Number.isFinite(numero)) {
                 errores.push(`sucursales[${i}]: ${campo} debe ser un número mayor o igual a 0`);
             } else if (campo === 'socios' && !Number.isInteger(numero)) {
                 errores.push(`sucursales[${i}]: socios debe ser un número entero`);

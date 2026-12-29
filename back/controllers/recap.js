@@ -100,6 +100,80 @@ const obtenerPar = async (Modelo, campo, convertir, desde, hasta) => {
     return { actual, anterior, fecha, fechaAnterior, base, dias };
 };
 
+const sinDatos = (fila, m) => {
+    const campo = META_A_CAMPO[m];
+    return !fila.metas?.[m] || (!fila[campo] && !fila.anterior?.[campo]);
+};
+
+const calcularBonosPorGrupo = (sucursales) => {
+    const enFalso = () => Object.fromEntries(CAMPOS_META.map((m) => [m, false]));
+
+    // 1. Quién cumplió cada meta (vencido al 100%, los demás al 90%)
+    const evaluadas = sucursales.map((s) => {
+        const cumplidas = enFalso();
+
+        for (const m of CAMPOS_META) {
+            const inc = s.incremento?.[META_A_CAMPO[m]];
+            const meta = m === 'vencido' ? s.metas?.[m] : s.metas90?.[m];
+            //if (inc === null || inc === undefined || meta === null || meta === undefined) continue;
+            if (inc === null || inc === undefined || sinDatos(s, m)) continue;
+
+            cumplidas[m] = m === 'vencido' ? inc <= meta : inc >= meta;
+        }
+
+        return { s, grupo: s.grupo ?? 'sin_grupo', cumplidas, liderEn: enFalso() };
+    });
+
+    // 2. Líder: el mejor de su grupo SOLO entre los que cumplieron ese rubro
+    for (const m of CAMPOS_META) {
+        const campo = META_A_CAMPO[m];
+        const signo = m === 'vencido' ? -1 : 1; // en vencido gana la mayor reducción
+
+        const candidatas = evaluadas.filter(
+            (e) => e.cumplidas[m] && signo * e.s.incremento[campo] > 0
+        );
+
+        for (const e of candidatas) {
+            e.liderEn[m] = candidatas
+                .filter((o) => o.grupo === e.grupo)
+                .every((o) => signo * e.s.incremento[campo] >= signo * o.s.incremento[campo]);
+        }
+    }
+
+    // 3. Repartir el bono: un solo 20% (o 10%), las demás metas cumplidas 5%
+    for (const { s, cumplidas, liderEn } of evaluadas) {
+        const rubroLider = CAMPOS_META.find((m) => liderEn[m]);
+        const desglose = { credito: 0, captacion: 0, socios: 0, vencido: 0 };
+        
+        // const rubroPrincipal = rubroLider ?? CAMPOS_META.find((m) => cumplidas[m]);
+        // for (const m of CAMPOS_META) {
+        //     if (!cumplidas[m]) continue;
+        //     desglose[m] = m === rubroPrincipal ? (rubroLider ? 20 : 10) : 5;
+        // }
+        
+        const totalCumplidas = Object.values(cumplidas).filter(Boolean).length;
+
+        for (const m of CAMPOS_META) {
+            if (!cumplidas[m]) continue;
+
+            if (rubroLider) {
+                desglose[m] = m === rubroLider ? 20 : 5;
+            } else {
+                desglose[m] = totalCumplidas === 1 ? 10 : 5;
+            }
+        }
+
+
+        s.bonos = {
+            liderEn,
+            totalPorcentaje: Object.values(desglose).reduce((a, b) => a + b, 0),
+            metasCumplidas: Object.values(cumplidas).filter(Boolean).length,
+            cumplidas,
+            desglose,
+        };
+    }
+};
+
 const getRecap = async (req, res = express.response) => {
     try {
         // ?mes=2026-11  |  ?fechaCorte=2026-12-15  |  ?ordenarPor=carteraTotal  |  sin nada = lo más reciente
@@ -118,7 +192,7 @@ const getRecap = async (req, res = express.response) => {
         const desde = fechaCorte || mes ? inicioMes(hasta) : null;
 
         const [socios, cartera, captacion] = await Promise.all([
-            obtenerPar(ReporteSocios, 'fechaCorte', String, desde, hasta),
+            obtenerPar(ReporteSocios, 'fechaReporte', String, desde, hasta),
             obtenerPar(ReporteCartera, 'fechaReporte', aDate, desde, hasta),
             obtenerPar(ReporteCaptacion, 'fechaReporte', aDate, desde, hasta),
         ]);
@@ -216,7 +290,7 @@ const getRecap = async (req, res = express.response) => {
 
             for (const c of CAMPOS) {
                 const { actual, anterior, dias } = fuentes[c];
-                if (!anterior) fila.anterior[c] = null; // sin dato no es lo mismo que 0
+                if (!anterior) fila.anterior[c] = null;
 
                 const dif = actual && anterior ? fila[c] - fila.anterior[c] : null;
 
@@ -228,12 +302,15 @@ const getRecap = async (req, res = express.response) => {
                 fila.promedioDiario[c] = dif !== null ? redondear(dif / dias) : null;
             }
 
-            // Cálculo de porCumplir usando las llaves de metas/metas90
             for (const m of CAMPOS_META) {
                 const inc = fila.incremento[META_A_CAMPO[m]];
-                fila.porCumplir[m] = inc !== null ? redondear(inc - fila.metas90[m]) : null;
+                const meta = m === 'vencido' ? fila.metas[m] : fila.metas90[m];
+                fila.porCumplir[m] =
+                    inc === null || sinDatos(fila, m) ? null : redondear(inc - meta);
             }
         }
+        // Calcula esLider, totalPorcentaje, metasCumplidas y desglose por cada sucursal
+        calcularBonosPorGrupo(sucursales);
 
         // Ordenar primero por grupo y luego por incremento (descendente)
         sucursales.sort((a, b) => {

@@ -2,6 +2,35 @@ const mongoose = require('mongoose');
 const express = require('express');
 const { ReporteSocios } = require('../models/MetaSocios');
 
+const parseFechaDDMMYYYY = (valor) => {
+  if (typeof valor !== 'string') return null;
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor.trim());
+  if (!match) return null;
+
+  const dia = Number(match[1]);
+  const mes = Number(match[2]);
+  const anio = Number(match[3]);
+
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  if (
+    fecha.getUTCFullYear() !== anio ||
+    fecha.getUTCMonth() !== mes - 1 ||
+    fecha.getUTCDate() !== dia
+  ) {
+    return null;
+  }
+
+  return fecha;
+};
+
+const formatFechaDDMMYYYY = (date) => {
+  const d = new Date(date);
+  const dia = String(d.getUTCDate()).padStart(2, '0');
+  const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const anio = d.getUTCFullYear();
+  return `${dia}/${mes}/${anio}`;
+};
+
 const toDecimal = (value) => {
   if (value === null || value === undefined || value === '') {
     return mongoose.Types.Decimal128.fromString('0');
@@ -26,13 +55,11 @@ const fromCentavosStr = (cents) => {
 
 const toDecimalStr = (val) => val?.$numberDecimal ?? val?.toString() ?? '0.00';
 
-const getFechaCorteDefault = () => new Date().toISOString().slice(0, 10);
-
 const CreateSocios = async (req, res = express.response) => {
   console.log(req.body);
 
   try {
-    const { registros, fechaCorte, origen } = req.body || {};
+    const { registros, fechaReporte, origen } = req.body || {};
 
     if (!Array.isArray(registros) || registros.length === 0) {
       return res.status(400).json({
@@ -41,7 +68,20 @@ const CreateSocios = async (req, res = express.response) => {
       });
     }
 
-    const corte = fechaCorte ? String(fechaCorte).trim() : getFechaCorteDefault();
+    let fechaDate;
+
+    if (fechaReporte !== undefined && fechaReporte !== null && String(fechaReporte).trim() !== '') {
+      fechaDate = parseFechaDDMMYYYY(String(fechaReporte).trim());
+      if (!fechaDate) {
+        return res.status(400).json({
+          ok: false,
+          msg: 'fechaReporte inválida. Usa el formato DD/MM/YYYY.',
+        });
+      }
+    } else {
+      const ahora = new Date();
+      fechaDate = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate()));
+    }
 
     let sumaSaldoCentavos = 0n;
     let sumaPartes = 0;
@@ -68,10 +108,10 @@ const CreateSocios = async (req, res = express.response) => {
     };
 
     const socios = await ReporteSocios.findOneAndUpdate(
-      { fechaCorte: corte },
+      { fechaReporte: fechaDate },
       {
         $set: {
-          fechaCorte: corte,
+          fechaReporte: fechaDate,
           totales,
           registros: registrosNormalizados,
           ...(origen ? { origen: String(origen) } : {}),
@@ -90,7 +130,8 @@ const CreateSocios = async (req, res = express.response) => {
       msg: 'Reporte de socios guardado correctamente.',
       socios: {
         id: socios._id,
-        fechaCorte: socios.fechaCorte,
+        fechaReporte: formatFechaDDMMYYYY(socios.fechaReporte),
+        fechaReporteISO: socios.fechaReporte,
         totalRegistros: socios.registros.length,
         totales: {
           saldo: toDecimalStr(socios.totales.saldo),
@@ -109,16 +150,27 @@ const CreateSocios = async (req, res = express.response) => {
 
 const getSocios = async (req, res = express.response) => {
   try {
-    const { fechaCorte } = req.query || {};
-    const filtro = fechaCorte ? { fechaCorte: String(fechaCorte).trim() } : {};
+    const { fechaReporte } = req.query || {};
+    let filtro = {};
+
+    if (fechaReporte) {
+      const fechaDate = parseFechaDDMMYYYY(String(fechaReporte).trim());
+      if (!fechaDate) {
+        return res.status(400).json({
+          ok: false,
+          msg: 'fechaReporte inválida. Usa el formato DD/MM/YYYY.',
+        });
+      }
+      filtro = { fechaReporte: fechaDate };
+    }
 
     const doc = await ReporteSocios.findOne(filtro, {
-      fechaCorte: 1,
+      fechaReporte: 1,
       'totales.saldo': 1,
       'totales.partes': 1,
       _id: 0,
     })
-      .sort({ fechaCorte: -1 })
+      .sort({ fechaReporte: -1, _id: -1 })
       .lean();
 
     if (!doc) {
@@ -128,14 +180,12 @@ const getSocios = async (req, res = express.response) => {
       });
     }
 
-    const saldo = toDecimalStr(doc.totales?.saldo);
-    const partes = doc.totales?.partes ?? 0;
-
     return res.status(200).json({
       ok: true,
-      fechaCorte: doc.fechaCorte,
-      saldo,
-      partes,
+      fechaReporte: formatFechaDDMMYYYY(doc.fechaReporte),
+      fechaReporteISO: doc.fechaReporte,
+      saldo: toDecimalStr(doc.totales?.saldo),
+      partes: doc.totales?.partes ?? 0,
     });
   } catch (error) {
     console.error(error);

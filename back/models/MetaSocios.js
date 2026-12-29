@@ -25,13 +25,7 @@ const RegistroSocioSchema = new Schema(
 const ReporteSociosSchema = new Schema(
   {
     // Si no llega fecha en el body, se toma el día UTC del corte (ej. "2026-12-22")
-    fechaCorte: {
-      type: String,
-      required: true,
-      unique: true,
-      index: true,
-      trim: true,
-    },
+    fechaReporte: { type: Date, required: true, unique: true, index: true },
     totales: {
       saldo: {
         type: Schema.Types.Decimal128,

@@ -23,6 +23,10 @@ export const SubirParteSocial = ({ onReporteGuardado }) => {
     reader.onload = (event) => {
       try {
         setPreviewData(parseParteSocialFile(event.target.result));
+        // setPreviewData((d) => ({
+        //   ...(d ?? {}),
+        //   fechaReporte: "30/11/2026",
+        // }));
       } catch (err) {
         setError(err.message || "No se pudo leer el archivo.");
       } finally {
