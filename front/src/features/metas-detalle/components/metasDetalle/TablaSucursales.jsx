@@ -7,12 +7,26 @@ const colorPor = (valor, invertida) => {
     return (invertida ? valor <= 0 : valor >= 0) ? 'text-emerald-600' : 'text-rose-600';
 };
 
+const colorFila = (porCumplir, invertida) => {
+    if (porCumplir === null) return 'hover:bg-neutral-50'; // sin datos, sin color
+
+    const cumple = invertida ? porCumplir <= 0 : porCumplir >= 0;
+    return cumple
+        ? 'bg-emerald-50 hover:bg-emerald-100'
+        : 'bg-orange-50 hover:bg-orange-100';
+};
+
 function FilaSucursal({ s, config, onSelect }) {
     const { format, invertida, metaKey } = config;
     const bono = s.bonos?.desglose?.[metaKey] ?? 0;
 
+    console.log(s);
+    
     return (
-        <tr onClick={() => onSelect(s.id)} className="hover:bg-neutral-50 transition-colors cursor-pointer">
+            <tr
+                onClick={() => onSelect(s.id)}
+                className={`${colorFila(s.porCumplir, invertida)} transition-colors cursor-pointer`}
+            >
             <td className="py-3.5 px-4 font-semibold text-slate-900">{s.nombre}</td>
             <td className="py-3.5 px-4 text-xs text-slate-500">{s.grupo === 'grupo1' ? 'Grupo 1' : 'Grupo 2'}</td>
             <td className={`${NUM} text-slate-600`}>{format(s.saldoAnterior)}</td>
