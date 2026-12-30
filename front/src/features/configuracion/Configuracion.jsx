@@ -3,11 +3,13 @@ import { Icon } from '../../components/ui/Icon';
 import { FijacionMetas } from './metas/FijacionMetas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { configApi } from './api/configApi';
+import { BuscadorUsuarios } from './permisos/BuscadorUsuarios';
 
 export default function Configuracion() {
     const [activeTab, setActiveTab] = useState('metas');
     const [sucursales, setSucursales] = useState([]);
-
+    const [usuarioSeleccionado, setUsuarioSeleccionado] = useState(null);
+    
     const qc = useQueryClient();
     const { mutate: metasAnuales } = useMutation({
         mutationFn: configApi.createAnualMetas,
@@ -145,12 +147,26 @@ export default function Configuracion() {
 
                         {/* Vistas placeholder para las otras pestañas */}
                         {activeTab === 'permisos' && (
-                        <div>
-                            <h2 className="text-lg font-bold text-slate-900">Permisos y Roles</h2>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Administra qué módulos y acciones puede realizar cada perfil de usuario.
-                            </p>
-                        </div>
+                            <div>
+                                <h2 className="text-lg font-bold text-slate-900">Permisos y Roles</h2>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    Administra qué módulos y acciones puede realizar cada perfil de usuario.
+                                </p>
+
+                                <BuscadorUsuarios onSelectUsuario={setUsuarioSeleccionado} />
+
+                                {usuarioSeleccionado && (
+                                    <div className="mt-4 rounded-xl border border-slate-200 p-4">
+                                        <p className="text-sm font-medium text-slate-900">
+                                            Permisos de {usuarioSeleccionado.nombre}
+                                        </p>
+                                        <p className="text-xs text-slate-500">
+                                            Rol actual: {usuarioSeleccionado.rol}
+                                        </p>
+                                        {/* Aquí van los permisos */}
+                                    </div>
+                                )}
+                            </div>
                         )}
 
                         {activeTab === 'preferencias' && (

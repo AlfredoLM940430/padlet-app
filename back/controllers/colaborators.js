@@ -165,8 +165,37 @@ const revalidarToken = async (req, res = express.response) => {
     }
 };
 
+const getUser = async (req, res = express.response) => {
+    try {
+        // evita que caracteres como . * ( se interpreten como regex
+        const texto = req.params.user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(texto, 'i');
+
+        const users = await Colaborador.find({
+            $or: [{ firstName: regex }, { email: regex }],
+        })
+            .select('firstName lastName branch email userLevel area') // nunca devuelvas la contraseña
+            .limit(20);
+
+            console.log(users);
+            
+        res.json(
+            users.map((u) => ({
+                id: u._id,
+                nombre: `${u.firstName} ${u.lastName}`,
+                correo: u.email,
+                sucursal: u.branch,
+            }))
+        );
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error al buscar usuarios' });
+    }
+};
+
 module.exports = {
     Login,
     newColaborator,
     revalidarToken,
+    getUser
 }

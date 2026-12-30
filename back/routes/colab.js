@@ -2,7 +2,7 @@ const express = require('express');
 const { check } = require('express-validator');
 const { validarCampos } = require('../middlewares/validar-campos');
 const router  = express.Router();
-const { newColaborator } = require('../controllers/colaborators');
+const { newColaborator, getUser } = require('../controllers/colaborators');
 
 router.post(
     '/new-colab',
@@ -18,5 +18,7 @@ router.post(
     ],
     newColaborator
 )
+
+router.get('/users/:user', getUser)
 
 module.exports = router;

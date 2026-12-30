@@ -163,7 +163,6 @@ const calcularBonosPorGrupo = (sucursales) => {
             }
         }
 
-
         s.bonos = {
             liderEn,
             totalPorcentaje: Object.values(desglose).reduce((a, b) => a + b, 0),
@@ -309,6 +308,15 @@ const getRecap = async (req, res = express.response) => {
                     inc === null || sinDatos(fila, m) ? null : redondear(inc - meta);
             }
         }
+
+        const totales = Object.fromEntries(
+            CAMPOS_META.map((m) => [m, {
+                meta: resumen.metas[m],
+                meta90: resumen.metas90[m],
+                crecimiento: resumen.incremento[META_A_CAMPO[m]],
+                porCumplir: resumen.porCumplir[m],
+            }])
+        );
         // Calcula esLider, totalPorcentaje, metasCumplidas y desglose por cada sucursal
         calcularBonosPorGrupo(sucursales);
 
@@ -334,6 +342,7 @@ const getRecap = async (req, res = express.response) => {
         return res.status(200).json({
             ok: true,
             anio,
+            totales,
             fechas: {
                 actual: porReporte('fecha'),
                 anterior: porReporte('fechaAnterior'),
