@@ -1,8 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { usersApi } from './api/UsersApi';
 import { useQuery } from '@tanstack/react-query';
+import { EditarUsuarioModal } from './EditarUsuarioModal';
 
 export function BuscadorUsuarios({ onSelectUsuario }) {
+    const [usuarioEditando, setUsuarioEditando] = useState(null);
     const [busqueda, setBusqueda] = useState('');
     const [termino, setTermino] = useState('');
 
@@ -68,7 +70,14 @@ export function BuscadorUsuarios({ onSelectUsuario }) {
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                         {usuario.rol}
                     </span>
-                    {onSelectUsuario && (
+                    <button
+                        type="button"
+                        onClick={() => setUsuarioEditando(usuario)}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                    >
+                        Editar
+                    </button>
+                    {/* {onSelectUsuario && (
                         <button
                             type="button"
                             onClick={() => onSelectUsuario(usuario)}
@@ -76,11 +85,13 @@ export function BuscadorUsuarios({ onSelectUsuario }) {
                         >
                             Editar
                         </button>
-                    )}
+                    )} */}
                 </div>
             </div>
         ));
     };
+
+    console.log(usuarios);
 
     return (
         <div className="mt-6 space-y-4">
@@ -129,6 +140,14 @@ export function BuscadorUsuarios({ onSelectUsuario }) {
             <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white">
                 {renderResultados()}
             </div>
+
+            {usuarioEditando && (
+                <EditarUsuarioModal
+                    key={usuarioEditando.id}
+                    usuario={usuarioEditando}
+                    onClose={() => setUsuarioEditando(null)}
+                />
+            )}
         </div>
     );
 }

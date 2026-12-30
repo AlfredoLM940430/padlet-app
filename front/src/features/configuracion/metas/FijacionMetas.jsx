@@ -1,24 +1,63 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "../../../components/ui/Icon"
 import { ModalSucursal } from "./components/ModalSucursal";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { configApi } from "../api/configApi";
 
 const emptySucursalForm = {
-  nombre: '',
-  activa: true,
-  credito: '',
-  captacion: '',
-  socios: '',
-  vencido: '',
-  grupo: '2',
+    nombre: '',
+    activa: true,
+    credito: '',
+    captacion: '',
+    socios: '',
+    vencido: '',
+    grupo: '2',
 };
 
-export const FijacionMetas = ({sucursales, setSucursales}) => {
-
-    //const [sucursales, setSucursales] = useState([]);
+export const FijacionMetas = () => {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newSucursal, setNewSucursal] = useState(emptySucursalForm);
     const [formError, setFormError] = useState('');
+    const [sucursales, setSucursales] = useState([]);
+    
+    const qc = useQueryClient();
+    const { mutate: metasAnuales } = useMutation({
+        mutationFn: configApi.createAnualMetas,
+        onSuccess: (data) => {
+            console.log(data);
+            qc.invalidateQueries({ queryKey: ["annual-goals"] });
+        },
+        onError: (error) => {
+            console.error('Error al guardar el aviso:', error);
+        },
+    });
+
+    const {
+        data: annualData,
+        isLoading,
+        isError,
+    } = useQuery({
+        queryKey: ['annual-goals'],
+        queryFn: () => configApi.getAnualMetas(),
+    });
+
+    useEffect(() => {
+        if (annualData?.sucursales) {
+            setSucursales(annualData.sucursales);
+        }
+    }, [annualData]);
+
+    const handleDescartar = () => {
+        //setSucursales(initialSucursales);
+    };
+
+    const handleGuardar = () => {
+        console.log('Guardando configuración:', { sucursales });
+        console.log(sucursales);
+        metasAnuales({sucursales})
+        //notificación toast
+    };
 
     const handleSucursalChange = (id, field, value) => {
         setSucursales((prev) =>
@@ -66,12 +105,29 @@ export const FijacionMetas = ({sucursales, setSucursales}) => {
         };
 
         setSucursales((prev) => [...prev, creada]);
-            handleCloseModal();
+        handleCloseModal();
     };
     
     return (
         <>
         <div>
+            <div className="flex items-center gap-3">
+                <button
+                type="button"
+                onClick={handleDescartar}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+                >
+                Descartar
+                </button>
+                <button
+                type="button"
+                onClick={handleGuardar}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#142130] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#1e3147]"
+                >
+                <Icon name="check" className="text-[18px]" />
+                Guardar Cambios
+                </button>
+            </div>
             {/* Cabecera de la tarjeta */}
             <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>

@@ -20,6 +20,9 @@ const validarJWT = (req, res = response, next) => {
             process.env.SECRET_JWT_SEED
         );
 
+        console.log(id);
+        
+
         req.uid = id
         req.name = name
 

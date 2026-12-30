@@ -20,8 +20,6 @@ function FilaSucursal({ s, config, onSelect }) {
     const { format, invertida, metaKey } = config;
     const bono = s.bonos?.desglose?.[metaKey] ?? 0;
 
-    console.log(s);
-    
     return (
             <tr
                 onClick={() => onSelect(s.id)}

@@ -43,8 +43,6 @@ export default function SubirReporteFocoop({ onReporteGuardado }) {
       },
   });
 
-  console.log(previewData);
-
   const handleConfirmarGuardar = async () => {
     if (!previewData) return;
     setSaving(true);

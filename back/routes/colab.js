@@ -2,7 +2,10 @@ const express = require('express');
 const { check } = require('express-validator');
 const { validarCampos } = require('../middlewares/validar-campos');
 const router  = express.Router();
-const { newColaborator, getUser } = require('../controllers/colaborators');
+const { newColaborator, getUser, updateUser, changePassword } = require('../controllers/colaborators');
+const { validarJWT } = require('../middlewares/validar-jwt');
+
+router.use(validarJWT);
 
 router.post(
     '/new-colab',
@@ -20,5 +23,10 @@ router.post(
 )
 
 router.get('/users/:user', getUser)
+
+//router.post('/update/:id', [validarJWT, esAdmin], updateUser);
+router.post('/update/:id', updateUser)
+
+router.post('/update-profile', changePassword)
 
 module.exports = router;

@@ -4,55 +4,19 @@ import { FijacionMetas } from './metas/FijacionMetas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { configApi } from './api/configApi';
 import { BuscadorUsuarios } from './permisos/BuscadorUsuarios';
+import { ActualizarPerfil } from './permisos/ActualizarPerfil';
+import { useAuth } from '../../app/hooks/useAuth';
 
 export default function Configuracion() {
     const [activeTab, setActiveTab] = useState('metas');
-    const [sucursales, setSucursales] = useState([]);
     const [usuarioSeleccionado, setUsuarioSeleccionado] = useState(null);
     
-    const qc = useQueryClient();
-    const { mutate: metasAnuales } = useMutation({
-        mutationFn: configApi.createAnualMetas,
-        onSuccess: (data) => {
-            console.log(data);
-            qc.invalidateQueries({ queryKey: ["annual-goals"] });
-        },
-        onError: (error) => {
-            console.error('Error al guardar el aviso:', error);
-        },
-    });
-
-    const {
-        data: annualData,
-        isLoading,
-        isError,
-    } = useQuery({
-        queryKey: ['annual-goals'],
-        queryFn: () => configApi.getAnualMetas(),
-    });
-
-    useEffect(() => {
-        if (annualData?.sucursales) {
-            setSucursales(annualData.sucursales);
-        }
-    }, [annualData]);
-    
-
-    const handleDescartar = () => {
-        //setSucursales(initialSucursales);
-    };
-
-    const handleGuardar = () => {
-        console.log('Guardando configuración:', { sucursales });
-        console.log(sucursales);
-        //return;
-        metasAnuales({sucursales})
-        // Aquí conectas tu petición a la API o notificación toast
-    };
+    const { user } = useAuth();
 
     const tabs = [
         { id: 'permisos', label: 'Permisos y Roles', icon: 'admin_panel_settings' },
         { id: 'metas', label: 'Fijación de Metas', icon: 'track_changes' },
+        { id: 'password', label: 'Cambiar contraseña', icon: 'passkey' },
         // { id: 'preferencias', label: 'Preferencias del Tablón', icon: 'tune' },
         // { id: 'notificaciones', label: 'Notificaciones', icon: 'notifications' },
     ];
@@ -71,7 +35,7 @@ export default function Configuracion() {
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    {/* <div className="flex items-center gap-3">
                         <button
                         type="button"
                         onClick={handleDescartar}
@@ -87,7 +51,7 @@ export default function Configuracion() {
                         <Icon name="check" className="text-[18px]" />
                         Guardar Cambios
                         </button>
-                    </div>
+                    </div> */}
                 </div>
 
                 {/* Layout principal: Sidebar izquierdo + Panel derecho */}
@@ -142,7 +106,7 @@ export default function Configuracion() {
                     {/* Contenido principal */}
                     <section className="flex-1 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
                         {activeTab === 'metas' && (
-                            <FijacionMetas sucursales={sucursales} setSucursales={setSucursales}/>
+                            <FijacionMetas/>
                         )}
 
                         {/* Vistas placeholder para las otras pestañas */}
@@ -169,14 +133,7 @@ export default function Configuracion() {
                             </div>
                         )}
 
-                        {activeTab === 'preferencias' && (
-                        <div>
-                            <h2 className="text-lg font-bold text-slate-900">Preferencias del Tablón</h2>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Personaliza la apariencia, reglas de publicación y visualización general.
-                            </p>
-                        </div>
-                        )}
+                        {activeTab === 'password' && <ActualizarPerfil usuario={user} />}  
 
                         {activeTab === 'notificaciones' && (
                         <div>

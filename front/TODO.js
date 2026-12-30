@@ -1,13 +1,9 @@
-// Formato al día fecha expiracion
-//Modal auto:
-    //* validaciones (fecha)
-    //  input, departamento emisor & # de circular
-// Avatar confirmaciones
-// Avisos archivados
 //TODO:
-// swal autoregister
-// swal nueva noticia
+//! Permisos:
+// PUBLICAR AVISOS OFICIALES (SOLO JEFES DE AREA)
+// SUBIR ARCHIVOS PARA METAS (ALEJANDRO)
+// MODIFICAR|ASIGNAR METAS (ALEJANDRO)
+// PERMISOS DE USUARIO (GERENCIAS)
+// NOTAS RAPIDAS (TODOS * REQUIERE CONFIRMACION DE DIRECCION)
 
-// Validar CRON
-// CRUD: administradores
-//Vista metas
+//* Pruebas metas

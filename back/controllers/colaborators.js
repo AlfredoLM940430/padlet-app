@@ -4,6 +4,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const Colaborador = require('../models/Colaborador');
 const { generarToken } = require('../helpers/jwt');
+const { isValidObjectId } = require('mongoose');
 
 const Login = async(req, res = express.response) => {
     
@@ -38,6 +39,7 @@ const Login = async(req, res = express.response) => {
                 branch: colaborador.branch,
                 area: colaborador.area,
                 userLevel: colaborador.userLevel,
+                email: colaborador.email,
             }
         });
 
@@ -176,8 +178,6 @@ const getUser = async (req, res = express.response) => {
         })
             .select('firstName lastName branch email userLevel area') // nunca devuelvas la contraseña
             .limit(20);
-
-            console.log(users);
             
         res.json(
             users.map((u) => ({
@@ -193,9 +193,128 @@ const getUser = async (req, res = express.response) => {
     }
 };
 
+const updateUser = async (req, res = express.response) => {
+
+    const { id } = req.params;
+    const { userLevel, email, branch, area, password } = req.body;
+
+    if (!isValidObjectId(id)) {
+        return res.status(400).json({ ok: false, message: 'ID de usuario no válido' });
+    }
+
+    try {
+        // Solo se actualizan los campos permitidos que sí llegaron
+        const cambios = {};
+        for (const [campo, valor] of Object.entries({ userLevel, email, branch, area })) {
+            if (valor === undefined) continue;
+            if (typeof valor !== 'string' || !valor.trim()) {
+                return res.status(400).json({ ok: false, message: `El campo ${campo} no es válido` });
+            }
+            cambios[campo] = valor.trim();
+        }
+
+        if (cambios.email) cambios.email = cambios.email.toLowerCase();
+
+        if (password !== undefined) {
+            if (typeof password !== 'string' || password.length < 8) {
+                return res.status(400).json({ ok: false, message: 'La contraseña debe tener al menos 8 caracteres' });
+            }
+            cambios.password = await bcrypt.hash(password, 10);
+        }
+
+        if (Object.keys(cambios).length === 0) {
+            return res.status(400).json({ ok: false, message: 'No hay cambios para guardar' });
+        }
+
+        const usuario = await Colaborador.findByIdAndUpdate(
+            id,
+            { $set: cambios },
+            { new: true, runValidators: true }
+        ).select('-password');
+
+        if (!usuario) {
+            return res.status(404).json({ ok: false, message: 'Usuario no encontrado' });
+        }
+
+        return res.json({ ok: true, usuario });
+
+    } catch (error) {
+        // Índice único duplicado, por ejemplo el correo
+        if (error.code === 11000) {
+            return res.status(409).json({ ok: false, message: 'Ese correo ya está registrado' });
+        }
+        if (error.name === 'ValidationError' || error.name === 'CastError') {
+            return res.status(400).json({ ok: false, message: 'Hay datos no válidos' });
+        }
+        console.error(error);
+        return res.status(500).json({ ok: false, message: 'Error al actualizar el usuario' });
+    }
+};
+
+const changePassword = async (req, res = express.response) => {
+    const { uid } = req; // lo pone tu middleware de JWT, nunca el body
+    //console.log(req);
+    
+    const { currentPassword, newPassword } = req.body;
+
+    if (typeof currentPassword !== 'string' || !currentPassword ||
+        typeof newPassword !== 'string' || newPassword.length < 8) {
+        return res.status(400).json({
+            ok: false,
+            msj: 'Envía tu contraseña actual y una nueva de al menos 8 caracteres'
+        });
+    }
+
+    try {
+        // +password por si en el schema tiene select: false
+        const colaborador = await Colaborador.findById(uid).select('+password');
+
+        if (!colaborador) {
+            return res.status(404).json({
+                ok: false,
+                msj: 'El colaborador ya no existe en la base de datos'
+            });
+        }
+
+        const coincide = await bcrypt.compare(currentPassword, colaborador.password);
+
+        if (!coincide) {
+            // 400 y no 401, para que el front no lo tome como sesión vencida
+            return res.status(400).json({
+                ok: false,
+                msj: 'La contraseña actual es incorrecta'
+            });
+        }
+
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                ok: false,
+                msj: 'La nueva contraseña debe ser diferente a la actual'
+            });
+        }
+
+        const hash = await bcrypt.hash(newPassword, 10);
+        await Colaborador.updateOne({ _id: uid }, { $set: { password: hash } });
+
+        res.json({
+            ok: true,
+            msj: 'Contraseña actualizada'
+        });
+
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({
+            ok: false,
+            msj: 'Hable con el administrador'
+        });
+    }
+};
+
 module.exports = {
     Login,
     newColaborator,
     revalidarToken,
-    getUser
+    getUser,
+    updateUser,
+    changePassword,
 }
